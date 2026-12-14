@@ -43,7 +43,24 @@ describe('app flow without a church system', () => {
       router.navigate('/profile');
     });
     expect(await screen.findByText('Member no. [NUMBER]')).toBeTruthy();
-    expect(screen.getAllByText('[FAMILY MEMBER]')).toHaveLength(3);
+    expect(await screen.findByText('[FULL NAME] (you)')).toBeTruthy();
+    expect(screen.getAllByText('[FAMILY MEMBER]')).toHaveLength(2);
+
+    await act(async () => {
+      router.navigate('/calendar');
+    });
+    expect((await screen.findAllByText('[SERVICE NAME]')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('[EVENT NAME]').length).toBeGreaterThan(0);
+
+    await act(async () => {
+      router.navigate('/alerts');
+    });
+    expect((await screen.findAllByText('[ANNOUNCEMENT TITLE]')).length).toBe(3);
+    expect(screen.getByText('[NEWS HEADLINE]')).toBeTruthy();
+
+    await act(async () => {
+      router.navigate('/profile');
+    });
 
     await act(async () => {
       fireEvent.press(screen.getByText('Sign out'));

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/session';
 import { t } from '@/i18n';
+import { useLoad } from '@/data/use-load';
 import { sampleChurchName } from '@/preview/sample';
 import { Button, Field, Note } from '@/ui/components';
 import { colors } from '@/ui/theme';
@@ -14,6 +15,10 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const loadConfig = useCallback(() => auth.api!.config(), [auth.api]);
+  const config = useLoad(auth.api ? loadConfig : null);
+  const churchName = config.data?.church?.name || sampleChurchName;
+  const appOff = config.data ? !config.data.enabled : false;
 
   async function submit() {
     if (!email.trim() || !password) {
@@ -42,7 +47,7 @@ export default function SignInScreen() {
               <Text style={s.logoText}>Church logo</Text>
             </View>
             <Text style={s.church} accessibilityRole="header">
-              {sampleChurchName}
+              {churchName}
             </Text>
             <Text style={s.tagline}>{t('signIn.title')}</Text>
           </View>
@@ -77,7 +82,7 @@ export default function SignInScreen() {
             <Button label={t('signIn.forgot')} onPress={forgot} variant="link" disabled={!auth.connected} />
           </View>
 
-          <Note>{auth.connected ? t('signIn.help') : t('signIn.notConnected')}</Note>
+          <Note>{!auth.connected ? t('signIn.notConnected') : appOff ? t('signIn.appOff') : t('signIn.help')}</Note>
           <Button label={t('signIn.preview')} onPress={auth.startPreview} variant="secondary" />
 
           <Text style={s.office}>{t('signIn.office')}</Text>

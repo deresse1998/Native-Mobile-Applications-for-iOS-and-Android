@@ -1,32 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Device } from '@/api/types';
 import { useAuth } from '@/auth/session';
 import { APP_VERSION } from '@/config';
 import { t } from '@/i18n';
-import { sampleChurchName, sampleDevices, sampleFamily } from '@/preview/sample';
+import { useLoad } from '@/data/use-load';
+import { sampleChurchName } from '@/preview/sample';
+import { ErrorCard, Loading } from '@/ui/states';
 import { Button, Card, PreviewBanner, ScreenHeader, styles } from '@/ui/components';
 import { colors, radius } from '@/ui/theme';
 
 export default function ProfileScreen() {
   const auth = useAuth();
-  const { me, preview, api } = auth;
-  const [devices, setDevices] = useState<Device[] | null>(preview ? sampleDevices : null);
+  const { me, preview, data } = auth;
+  const loadFamily = useCallback(() => data!.family(), [data]);
+  const loadDevices = useCallback(() => data!.devices(), [data]);
+  const family = useLoad(data ? loadFamily : null);
+  const devices = useLoad(data ? loadDevices : null);
   const [bioMessage, setBioMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (preview || !api) return;
-    let live = true;
-    api
-      .devices()
-      .then((list) => live && setDevices(list))
-      .catch(() => live && setDevices(null));
-    return () => {
-      live = false;
-    };
-  }, [api, preview]);
 
   const fullName = me?.member ? `${me.member.firstName} ${me.member.lastName}` : (me?.user.displayName ?? '');
 
@@ -61,19 +53,32 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <Card>
-          <Text style={[styles.rowTitle, { marginBottom: 4 }]}>{t('profile.family')}</Text>
-          {preview ? (
-            sampleFamily.map((f, i) => (
-              <View key={f.id} style={[s.familyRow, i > 0 && s.rowBorder]}>
-                <Text style={s.familyName}>{f.name}</Text>
-                <Text style={s.muted}>{f.relation}</Text>
+        {family.loading ? <Loading /> : null}
+        {family.error ? <ErrorCard message={family.error} onRetry={family.reload} /> : null}
+        {family.data && (!family.data.linked || family.data.families.length === 0) ? (
+          <Card>
+            <Text style={[styles.rowTitle, { marginBottom: 4 }]}>{t('profile.family')}</Text>
+            <Text style={styles.rowDesc}>
+              {family.data.linked ? t('profile.familyNone') : t('profile.notLinked')}
+            </Text>
+          </Card>
+        ) : null}
+        {family.data?.families.map((f) => (
+          <Card key={f.id} style={{ paddingTop: 12, paddingBottom: 4 }}>
+            <Text style={[styles.rowTitle, { marginBottom: 4 }]}>
+              {t('profile.family')} · {f.name}
+            </Text>
+            {f.members.map((m, i) => (
+              <View key={m.id} style={[s.familyRow, i > 0 && s.rowBorder]}>
+                <Text style={s.familyName}>
+                  {m.name}
+                  {m.isMe ? ` (${t('profile.you')})` : ''}
+                </Text>
+                <Text style={s.muted}>{m.householdRole}</Text>
               </View>
-            ))
-          ) : (
-            <Text style={styles.rowDesc}>{t('profile.familyLater')}</Text>
-          )}
-        </Card>
+            ))}
+          </Card>
+        ))}
 
         <Card style={{ paddingVertical: 4 }}>
           <View style={s.settingRow}>
@@ -94,7 +99,7 @@ export default function ProfileScreen() {
           </View>
           <View style={[s.settingRow, s.rowBorder]}>
             <Text style={s.settingLabel}>{t('profile.devices')}</Text>
-            <Text style={s.muted}>{devices ? String(devices.filter((d) => d.active).length) : '–'}</Text>
+            <Text style={s.muted}>{devices.data ? String(devices.data.filter((d) => d.active).length) : '–'}</Text>
           </View>
         </Card>
 
@@ -134,8 +139,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   qrText: { fontSize: 11, color: colors.muted },
-  familyRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
-  familyName: { fontSize: 15, fontWeight: '600', color: colors.ink },
+  familyRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10 },
+  familyName: { fontSize: 15, fontWeight: '600', color: colors.ink, flexShrink: 1 },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
   muted: { fontSize: 15, color: colors.muted },
   settingRow: {

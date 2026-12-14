@@ -7,6 +7,7 @@ import { ApiError, MobileApi } from '@/api/client';
 import type { DeviceInfo, Me, SignInResult } from '@/api/types';
 import { getBiometricPref, secureRefreshStore, setBiometricPref } from '@/auth/secure-store';
 import { APP_VERSION, CHMS_URL } from '@/config';
+import { liveData, previewData, type ChurchData } from '@/data/church-data';
 import { t } from '@/i18n';
 import { sampleMe } from '@/preview/sample';
 
@@ -22,6 +23,8 @@ type AuthState = {
   connected: boolean;
   me: Me | null;
   api: MobileApi | null;
+  /** Church information for the screens: live from the CHMS, or placeholders in preview. */
+  data: ChurchData | null;
   biometric: boolean;
   signIn(email: string, password: string): Promise<SignInOutcome>;
   verifyMfa(code: string): Promise<SignInOutcome>;
@@ -77,6 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const live = useMemo(() => (api ? liveData(api) : null), [api]);
+
   const loadProfile = useCallback(async () => {
     if (!api) return;
     setMe(await api.me());
@@ -129,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     connected: api !== null,
     me,
     api,
+    data: preview ? previewData : live,
     biometric,
 
     async signIn(email, password) {
