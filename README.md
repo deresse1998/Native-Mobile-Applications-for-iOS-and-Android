@@ -13,9 +13,11 @@ permissions stay in the CHMS; this app only talks to its mobile API, `/api/mobil
 |---|---|
 | Sign in, two-step code, forgot password | Built, uses the CHMS mobile API |
 | Unlock with Face ID or fingerprint | Built (needs a development build; Expo Go on iPhone cannot use Face ID) |
-| Home | Preview with placeholders; real content after the CHMS adds the church-information API |
-| Profile and member card | Name and member number from the CHMS; family list after the next CHMS update |
-| Calendar, Ministries, Alerts | "Coming in the next update" |
+| Home | Next service, latest announcements and news from the CHMS |
+| Calendar | Services and events for the next 31 days, filter and details |
+| Alerts | Announcements and news (lock-screen alerts come later) |
+| Profile and member card | Name, member number and own household (names and roles only) |
+| Ministries | "Coming in the next update" |
 | Preview mode | Sample `[PLACEHOLDERS]` with a banner saying it is not real church data |
 
 The screens follow the approved M2 wireframes.
@@ -44,7 +46,7 @@ If the phone cannot connect (for example on a school or church network), stop wi
 
 ### Signing in with a real account
 
-Real sign-in needs a running CHMS with **Admin → Settings → Mobile App → Mobile app sign-in** turned on.
+Real sign-in needs a running CHMS that includes the M2 church-information API, with **Admin → Settings → Mobile App → Mobile app sign-in** turned on.
 Create a file named `.env` next to `package.json` with the CHMS address, then restart `npx expo start`:
 
 ```

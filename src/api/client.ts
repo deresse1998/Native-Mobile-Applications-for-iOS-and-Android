@@ -1,9 +1,13 @@
 import type {
+  Announcement,
   ApiErrorBody,
   AppConfig,
+  Calendar,
   Device,
   DeviceInfo,
+  Family,
   Me,
+  NewsPage,
   SignInResult,
   Tokens,
 } from './types';
@@ -107,6 +111,28 @@ export class MobileApi {
   async devices(): Promise<Device[]> {
     const res = await this.authed<{ devices: Device[] }>('GET', '/devices');
     return res.devices;
+  }
+
+  async announcements(): Promise<Announcement[]> {
+    const res = await this.authed<{ announcements: Announcement[] }>('GET', '/announcements');
+    return res.announcements;
+  }
+
+  news(page = 1): Promise<NewsPage> {
+    return this.authed<NewsPage>('GET', `/news?page=${page}`);
+  }
+
+  /** `from` is YYYY-MM-DD in the church's time zone; the server allows 1 to 62 days. */
+  calendar(opts: { from?: string; days?: number } = {}): Promise<Calendar> {
+    const q = new URLSearchParams();
+    if (opts.from) q.set('from', opts.from);
+    if (opts.days) q.set('days', String(opts.days));
+    const qs = q.toString();
+    return this.authed<Calendar>('GET', `/calendar${qs ? `?${qs}` : ''}`);
+  }
+
+  family(): Promise<Family> {
+    return this.authed<Family>('GET', '/family');
   }
 
   async removeDevice(id: string): Promise<void> {

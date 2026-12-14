@@ -15,12 +15,13 @@ describe('content rules', () => {
       else if (Array.isArray(v)) v.forEach(walk);
       else if (v && typeof v === 'object') Object.values(v).forEach(walk);
     };
+    const cal = sample.sampleCalendar();
     walk([
       sample.sampleChurchName,
-      sample.sampleNextService,
-      sample.sampleAnnouncements.map((a) => [a.title, a.summary]),
-      sample.sampleNews.title,
-      sample.sampleFamily.map((f) => [f.name, f.relation]),
+      sample.sampleAnnouncements.map((a) => [a.title, a.summary, a.body]),
+      sample.sampleNews.map((n) => [n.title, n.summary, n.body]),
+      cal.items.map((i) => [i.title, i.location, i.description || '[x]', i.category ?? '[x]']),
+      sample.sampleFamily.families.map((f) => [f.name, f.members.map((m) => [m.name, m.householdRole])]),
       sample.sampleMe.member?.firstName,
     ]);
     for (const s of strings) expect(s).toMatch(/\[[^\]]+\]/);

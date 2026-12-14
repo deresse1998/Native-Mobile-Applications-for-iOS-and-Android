@@ -77,7 +77,7 @@ describe('MobileApi', () => {
   });
 
   it('sends X-App-Version on every request, signed in or not', async () => {
-    const { api, calls } = setup(() => reply(200, { enabled: true, minAppVersion: '1.0.0' }));
+    const { api, calls } = setup(() => reply(200, { enabled: true, minimumAppVersion: '1.0.0' }));
     await api.config();
     expect(header(calls[0], 'X-App-Version')).toBe('1.0.0');
   });
