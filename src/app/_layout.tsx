@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/auth/session';
+import { t } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,6 +23,8 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={status === 'signedIn'}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="prayer" options={{ headerShown: true, title: t('prayer.title'), headerBackTitle: t('tabs.profile') }} />
+        <Stack.Screen name="giving" options={{ headerShown: true, title: t('giving.title'), headerBackTitle: t('tabs.profile') }} />
       </Stack.Protected>
       <Stack.Protected guard={status === 'locked'}>
         <Stack.Screen name="unlock" />

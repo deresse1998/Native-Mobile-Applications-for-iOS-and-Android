@@ -5,7 +5,7 @@ One Expo (React Native) app builds for both iPhone and Android. All data, sign-i
 permissions stay in the CHMS; this app only talks to its mobile API, `/api/mobile/v1`
 (see `docs/25-mobile-api-m1.md` in the CHMS repository).
 
-**Status: phase M2, in development. Not published to any app store.**
+**Status: phase M3, in development. Not published to any app store.**
 
 ## What works today
 
@@ -14,13 +14,15 @@ permissions stay in the CHMS; this app only talks to its mobile API, `/api/mobil
 | Sign in, two-step code, forgot password | Built, uses the CHMS mobile API |
 | Unlock with Face ID or fingerprint | Built (needs a development build; Expo Go on iPhone cannot use Face ID) |
 | Home | Next service, latest announcements and news from the CHMS |
-| Calendar | Services and events for the next 31 days, filter and details |
+| Calendar | Services and events for the next 31 days, filter and details; register for events, join the waiting list, cancel |
 | Alerts | Announcements and news (lock-screen alerts come later) |
-| Profile and member card | Name, member number and own household (names and roles only) |
-| Ministries | "Coming in the next update" |
+| Profile and member card | The church's member card with its QR code (tap to show it large), own household (names and roles only) |
+| Ministries | Own ministries; join, ask to join, leave |
+| Prayer requests (from Profile) | Send a request with the CHMS's privacy choices and permission wording; own requests; requests shared with members; stop sharing |
+| My giving (from Profile) | Gifts, receipts and statements; giving opens the church website in the browser (the app takes no payments) |
 | Preview mode | Sample `[PLACEHOLDERS]` with a banner saying it is not real church data |
 
-The screens follow the approved M2 wireframes.
+The screens follow the approved M2 wireframes. Each feature shows only if the person's CHMS account allows it; the CHMS checks every request again.
 
 ## Try it on your phone (Expo Go)
 
@@ -32,7 +34,6 @@ You need a computer (Windows, Mac or Linux) and a phone on the **same Wi-Fi**.
    ```bash
    git clone https://github.com/deresse1998/Native-Mobile-Applications-for-iOS-and-Android.git church-app
    cd church-app
-   git checkout claude/m2-app-shell
    npm install
    npx expo start
    ```
@@ -46,7 +47,7 @@ If the phone cannot connect (for example on a school or church network), stop wi
 
 ### Signing in with a real account
 
-Real sign-in needs a running CHMS that includes the M2 church-information API, with **Admin → Settings → Mobile App → Mobile app sign-in** turned on.
+Real sign-in needs a running CHMS that includes the mobile API (M2 church information and M3 member services), with **Admin → Settings → Mobile App → Mobile app sign-in** turned on.
 Create a file named `.env` next to `package.json` with the CHMS address, then restart `npx expo start`:
 
 ```

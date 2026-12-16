@@ -2,12 +2,19 @@ import type {
   Announcement,
   ApiErrorBody,
   AppConfig,
+  AppEvent,
   Calendar,
   Device,
   DeviceInfo,
   Family,
+  Giving,
   Me,
+  MemberCard,
+  Ministries,
+  NewPrayer,
   NewsPage,
+  PrayerOverview,
+  RegistrationStatus,
   SignInResult,
   Tokens,
 } from './types';
@@ -41,6 +48,7 @@ type Options = {
   now?: () => number;
 };
 
+const enc = encodeURIComponent;
 const NETWORK_MESSAGE = "Can't reach the church system. Check your internet connection and try again.";
 // Refresh a little before the access token runs out, so a request never races the expiry.
 const EXPIRY_MARGIN_MS = 30_000;
@@ -135,8 +143,58 @@ export class MobileApi {
     return this.authed<Family>('GET', '/family');
   }
 
+  // ---- M3: member services ----------------------------------------------
+
+  async events(): Promise<AppEvent[]> {
+    const res = await this.authed<{ events: AppEvent[] }>('GET', '/events');
+    return res.events;
+  }
+
+  async register(eventId: string, partySize = 1): Promise<RegistrationStatus> {
+    const res = await this.authed<{ status: RegistrationStatus }>('POST', `/events/${enc(eventId)}/register`, { partySize });
+    return res.status;
+  }
+
+  async cancelRegistration(registrationId: string): Promise<void> {
+    await this.authed('DELETE', `/registrations/${enc(registrationId)}`);
+  }
+
+  ministries(): Promise<Ministries> {
+    return this.authed<Ministries>('GET', '/ministries');
+  }
+
+  async joinMinistry(ministryId: string, note?: string): Promise<'PENDING' | 'APPROVED'> {
+    const res = await this.authed<{ status: 'PENDING' | 'APPROVED' }>('POST', `/ministries/${enc(ministryId)}/join`, { note: note || null });
+    return res.status;
+  }
+
+  async leaveMinistry(ministryId: string): Promise<void> {
+    await this.authed('POST', `/ministries/${enc(ministryId)}/leave`);
+  }
+
+  card(): Promise<MemberCard> {
+    return this.authed<MemberCard>('GET', '/card');
+  }
+
+  prayer(): Promise<PrayerOverview> {
+    return this.authed<PrayerOverview>('GET', '/prayer');
+  }
+
+  async submitPrayer(input: NewPrayer): Promise<string> {
+    const res = await this.authed<{ id: string }>('POST', '/prayer', input);
+    return res.id;
+  }
+
+  async withdrawPrayerConsent(consentId: string): Promise<void> {
+    await this.authed('POST', `/prayer/consents/${enc(consentId)}/withdraw`);
+  }
+
+  giving(): Promise<Giving> {
+    return this.authed<Giving>('GET', '/giving');
+  }
+
   async removeDevice(id: string): Promise<void> {
-    await this.authed('DELETE', `/devices/${encodeURIComponent(id)}`);
+    await this.authed('DELETE', `/devices/${enc(id)}`);
   }
 
   async logout(): Promise<void> {
