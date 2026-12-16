@@ -1,7 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { can } from '@/auth/can';
 import { useAuth } from '@/auth/session';
 import { APP_VERSION } from '@/config';
 import { t } from '@/i18n';
@@ -9,6 +12,7 @@ import { useLoad } from '@/data/use-load';
 import { sampleChurchName } from '@/preview/sample';
 import { ErrorCard, Loading } from '@/ui/states';
 import { Button, Card, PreviewBanner, ScreenHeader, styles } from '@/ui/components';
+import { MemberCardImage } from '@/ui/member-card';
 import { colors, radius } from '@/ui/theme';
 
 export default function ProfileScreen() {
@@ -16,6 +20,9 @@ export default function ProfileScreen() {
   const { me, preview, data } = auth;
   const loadFamily = useCallback(() => data!.family(), [data]);
   const loadDevices = useCallback(() => data!.devices(), [data]);
+  const loadCard = useCallback(() => data!.card(), [data]);
+  const showCard = can(me, 'self.card');
+  const card = useLoad(data && showCard ? loadCard : null);
   const family = useLoad(data ? loadFamily : null);
   const devices = useLoad(data ? loadDevices : null);
   const [bioMessage, setBioMessage] = useState<string | null>(null);
@@ -38,20 +45,28 @@ export default function ProfileScreen() {
       {preview ? <PreviewBanner /> : null}
       <ScreenHeader title={t('profile.title')} />
       <ScrollView contentContainerStyle={s.page}>
-        <View style={s.card} accessible accessibilityLabel={`${t('profile.card')}. ${fullName}`}>
-          <View style={{ flex: 1 }}>
+        {card.data?.linked ? (
+          <MemberCardImage svg={card.data.svg} name={fullName} />
+        ) : (
+          <View style={s.card} accessible accessibilityLabel={`${t('profile.card')}. ${fullName}`}>
             <Text style={s.cardLabel}>{t('profile.card')}</Text>
             <Text style={s.cardName}>{fullName}</Text>
             {me?.member ? (
               <Text style={s.cardText}>{t('profile.memberNo', { number: me.member.memberNumber })}</Text>
             ) : null}
             {preview ? <Text style={s.cardText}>{sampleChurchName}</Text> : null}
+            {card.data && !card.data.linked ? <Text style={s.cardText}>{t('card.notLinked')}</Text> : null}
           </View>
-          {/* Placeholder: the scannable card code is designed with the check-in work in M3. */}
-          <View style={s.qr}>
-            <Text style={s.qrText}>{t('profile.qr')}</Text>
-          </View>
-        </View>
+        )}
+        {card.error ? <ErrorCard message={card.error} onRetry={card.reload} /> : null}
+
+        {can(me, 'self.prayer') || can(me, 'self.giving') ? (
+          <Card style={{ paddingVertical: 4 }}>
+            {can(me, 'self.prayer') ? <LinkRow label={t('more.prayer')} icon="heart-outline" href="/prayer" /> : null}
+            {can(me, 'self.prayer') && can(me, 'self.giving') ? <View style={s.rowBorder} /> : null}
+            {can(me, 'self.giving') ? <LinkRow label={t('more.giving')} icon="gift-outline" href="/giving" /> : null}
+          </Card>
+        ) : null}
 
         {family.loading ? <Loading /> : null}
         {family.error ? <ErrorCard message={family.error} onRetry={family.reload} /> : null}
@@ -117,28 +132,28 @@ export default function ProfileScreen() {
   );
 }
 
+function LinkRow({ label, icon, href }: { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; href: '/prayer' | '/giving' }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={() => router.push(href)} style={s.settingRow}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name={icon} size={22} color={colors.brand} />
+        <Text style={s.settingLabel}>{label}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.tabInactive} />
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
   page: { padding: 20, gap: 12 },
   card: {
     backgroundColor: colors.brand,
     borderRadius: radius.hero,
     padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
   },
   cardLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5, textTransform: 'uppercase', color: '#dce5ff' },
   cardName: { fontSize: 20, fontWeight: '700', color: colors.onBrand, marginTop: 4 },
   cardText: { fontSize: 14, color: colors.onBrandMuted, marginTop: 2 },
-  qr: {
-    width: 76,
-    height: 76,
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qrText: { fontSize: 11, color: colors.muted },
   familyRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10 },
   familyName: { fontSize: 15, fontWeight: '600', color: colors.ink, flexShrink: 1 },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.line },

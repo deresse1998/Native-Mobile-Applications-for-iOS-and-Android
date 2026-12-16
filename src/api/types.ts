@@ -117,3 +117,94 @@ export type Family = {
     members: { id: string; name: string; householdRole: string; isMe: boolean }[];
   }[];
 };
+
+// ---- M3: member services ---------------------------------------------------
+
+export type AppEvent = {
+  id: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  location: string | null;
+  registrationRequired: boolean;
+  maxPartySize: number;
+  seatsLeft: number | null;
+  waitlistEnabled: boolean;
+  /** Why registration is closed right now, written for members; null when open. */
+  closedReason: string | null;
+  myRegistration: { id: string; status: 'REGISTERED' | 'WAITLISTED'; partySize: number; waitPosition: number | null } | null;
+};
+
+export type RegistrationStatus = 'REGISTERED' | 'WAITLISTED';
+
+export type Ministry = {
+  id: string;
+  name: string;
+  description: string;
+  meetingSchedule: string | null;
+  requiresApproval: boolean;
+};
+
+export type Ministries = {
+  mine: (Ministry & { status: 'PENDING' | 'APPROVED'; role: string })[];
+  open: Ministry[];
+};
+
+export type MemberCard = { linked: false } | { linked: true; memberNumber: string; svg: string };
+
+export type PrayerPrivacy = 'CLERGY_ONLY' | 'CLERGY_AND_CARE_TEAM' | 'CONGREGATION' | 'PUBLIC';
+
+export type PrayerOverview = {
+  /** Choices and the exact permission wording, as written in the CHMS. */
+  privacyOptions: { value: PrayerPrivacy; label: string; consent: string | null }[];
+  mine: {
+    id: string;
+    subject: string;
+    body: string;
+    requestedFor: string | null;
+    privacy: PrayerPrivacy;
+    status: string;
+    waitingForApproval: boolean;
+    answerNote: string | null;
+    createdAt: string | null;
+    activeConsents: { id: string; purpose: string; givenAt: string | null }[];
+  }[];
+  shared: {
+    id: string;
+    subject: string;
+    body: string;
+    requestedFor: string | null;
+    status: string;
+    answerNote: string | null;
+    name: string;
+    createdAt: string | null;
+  }[];
+};
+
+export type NewPrayer = {
+  subject: string;
+  body: string;
+  requestedFor?: string | null;
+  privacy: PrayerPrivacy;
+  consent: boolean;
+  showName: boolean;
+};
+
+export type Giving = {
+  year: number;
+  totalThisYear: string;
+  /** The church website's giving page; null while online giving is off. */
+  giveUrl: string | null;
+  gifts: {
+    id: string;
+    receivedOn: string;
+    fund: string;
+    method: string;
+    amount: string;
+    refunded: string | null;
+    status: string;
+    receiptNumbers: string[];
+  }[];
+  statements: { id: string; year: number; donorName: string; total: string }[];
+};

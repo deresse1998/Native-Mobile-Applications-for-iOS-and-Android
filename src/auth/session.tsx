@@ -7,7 +7,7 @@ import { ApiError, MobileApi } from '@/api/client';
 import type { DeviceInfo, Me, SignInResult } from '@/api/types';
 import { getBiometricPref, secureRefreshStore, setBiometricPref } from '@/auth/secure-store';
 import { APP_VERSION, CHMS_URL } from '@/config';
-import { liveData, previewData, type ChurchData } from '@/data/church-data';
+import { createPreviewData, liveData, type ChurchData } from '@/data/church-data';
 import { t } from '@/i18n';
 import { sampleMe } from '@/preview/sample';
 
@@ -81,6 +81,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const live = useMemo(() => (api ? liveData(api) : null), [api]);
+  // A fresh preview each time, so taps tried in one preview do not carry into the next.
+  const [previewData, setPreviewData] = useState<ChurchData | null>(null);
 
   const loadProfile = useCallback(async () => {
     if (!api) return;
@@ -192,6 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
 
     startPreview() {
+      setPreviewData(createPreviewData());
       setPreview(true);
       setMe(sampleMe);
       setStatus('signedIn');

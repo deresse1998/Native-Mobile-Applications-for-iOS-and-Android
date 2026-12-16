@@ -42,7 +42,7 @@ describe('app flow without a church system', () => {
     await act(async () => {
       router.navigate('/profile');
     });
-    expect(await screen.findByText('Member no. [NUMBER]')).toBeTruthy();
+    expect(await screen.findByText(/Staff scan the code/)).toBeTruthy();
     expect(await screen.findByText('[FULL NAME] (you)')).toBeTruthy();
     expect(screen.getAllByText('[FAMILY MEMBER]')).toHaveLength(2);
 

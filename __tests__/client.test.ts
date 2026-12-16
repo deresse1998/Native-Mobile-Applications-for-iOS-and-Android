@@ -172,4 +172,44 @@ describe('MobileApi', () => {
     await api.forgotPassword('a@b.org');
     expect(header(calls[0], 'Authorization')).toBeUndefined();
   });
+
+  it('calls the M3 member-service routes with the right method, path and body, signed in', async () => {
+    const answers: Record<string, unknown> = {
+      'POST /auth/refresh': { tokens: tokens(2) },
+      'GET /events': { events: [] },
+      'POST /events/e%2F1/register': { status: 'WAITLISTED' },
+      'DELETE /registrations/r1': undefined,
+      'GET /ministries': { mine: [], open: [] },
+      'POST /ministries/m1/join': { status: 'PENDING' },
+      'POST /ministries/m1/leave': undefined,
+      'GET /card': { linked: false },
+      'GET /prayer': { privacyOptions: [], mine: [], shared: [] },
+      'POST /prayer': { id: 'p1' },
+      'POST /prayer/consents/c1/withdraw': undefined,
+      'GET /giving': { year: 2026, totalThisYear: '$0.00', giveUrl: null, gifts: [], statements: [] },
+    };
+    const { api, calls } = setup((c) => {
+      const key = `${c.init.method} ${c.url.replace('https://chms.example.org/api/mobile/v1', '')}`;
+      if (!(key in answers)) return reply(404, { error: { code: 'not_found', message: key } });
+      return answers[key] === undefined ? reply(204) : reply(200, answers[key]);
+    }, memoryStore('refresh-1'));
+
+    expect(await api.events()).toEqual([]);
+    expect(await api.register('e/1', 3)).toBe('WAITLISTED');
+    await api.cancelRegistration('r1');
+    await api.ministries();
+    expect(await api.joinMinistry('m1')).toBe('PENDING');
+    await api.leaveMinistry('m1');
+    expect(await api.card()).toEqual({ linked: false });
+    await api.prayer();
+    expect(await api.submitPrayer({ subject: 'Sub', body: 'Body text', privacy: 'CLERGY_ONLY', consent: false, showName: false })).toBe('p1');
+    await api.withdrawPrayerConsent('c1');
+    expect((await api.giving()).giveUrl).toBeNull();
+
+    const authed = calls.filter((c) => !c.url.endsWith('/auth/refresh'));
+    expect(authed).toHaveLength(11);
+    for (const c of authed) expect(header(c, 'Authorization')).toBe('Bearer access-2');
+    expect(JSON.parse(String(calls.find((c) => c.url.endsWith('/register'))!.init.body))).toEqual({ partySize: 3 });
+    expect(JSON.parse(String(calls.find((c) => c.url.endsWith('/join'))!.init.body))).toEqual({ note: null });
+  });
 });
